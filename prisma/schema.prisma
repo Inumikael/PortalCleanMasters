@@ -1,0 +1,113 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  password  String
+  role      String   @default("user") // super_admin, admin, manager, crew, user
+  status    String   @default("active") // active, inactive, suspended
+  lastLogin DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Client {
+  id                String        @id @default(cuid())
+  name              String
+  phone             String
+  email             String
+  address           String
+  city              String
+  state             String        @db.VarChar(2) // KS, MO
+  zip               String
+  sqft              Int
+  bedrooms          Int
+  bathrooms         Int
+  careInstructions  String        @db.Text
+  images            String[]      @db.Text // base64 or file paths
+  appointments      Appointment[]
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+}
+
+model CrewMember {
+  id          String   @id @default(cuid())
+  crew        Crew     @relation(fields: [crewId], references: [id], onDelete: Cascade)
+  crewId      String
+  name        String
+  role        String
+  phone       String
+  avatar      String?  @db.Text // base64 data URL
+  documents   String[] @db.Text // base64 data URLs
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Crew {
+  id           String        @id @default(cuid())
+  name         String
+  color        String
+  members      CrewMember[]
+  appointments Appointment[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model AppointmentTask {
+  id            String      @id @default(cuid())
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  appointmentId String
+  label         String
+  done          Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model Appointment {
+  id            String              @id @default(cuid())
+  client        Client              @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  clientId      String
+  crew          Crew                @relation(fields: [crewId], references: [id], onDelete: Cascade)
+  crewId        String
+  date          DateTime            @db.Date // YYYY-MM-DD
+  startHour     Int
+  startMinute   Int
+  durationMinutes Int
+  status        String              @default("scheduled") // scheduled, in-progress, completed, cancelled
+  tasks         AppointmentTask[]
+  notes         String              @db.Text @default("")
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  @@index([clientId])
+  @@index([crewId])
+  @@index([date])
+}
+
+model BusinessSettings {
+  id                String   @id @default("settings")
+  businessName      String   @default("AllClean Masters")
+  phone             String   @default("(816) 555-CLEAN")
+  email             String   @default("info@allcleanmasters.com")
+  serviceArea       String   @default("Kansas City Metro (KS & MO)")
+  bufferMinutes     Int      @default(30)
+  autoOptimize      Boolean  @default(true)
+  workStartHour     Int      @default(6)
+  workEndHour       Int      @default(20)
+  notifyNewBooking  Boolean  @default(true)
+  notifyCrewStatus  Boolean  @default(true)
+  notifyConflicts   Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
